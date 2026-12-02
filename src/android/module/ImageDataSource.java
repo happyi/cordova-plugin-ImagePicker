@@ -102,6 +102,12 @@ public class ImageDataSource implements LoaderManager.LoaderCallbacks<Cursor> {
             String imageName = data.getString(data.getColumnIndexOrThrow(IMAGE_PROJECTION[0]));
             String imagePath = data.getString(data.getColumnIndexOrThrow(IMAGE_PROJECTION[1]));
 
+            //Android 10+（尤其 14）Scoped Storage 下 DATA 列可能为 null（云相册/未落盘的媒体项），
+            //直接 new File(null) 会抛 NPE 导致打开相册闪退，这里必须跳过
+            if (imagePath == null || imagePath.trim().isEmpty()) {
+                continue;
+            }
+
             File file = new File(imagePath);
             if (!file.exists() || file.length() <= 0) {
                 continue;
@@ -125,6 +131,10 @@ public class ImageDataSource implements LoaderManager.LoaderCallbacks<Cursor> {
             //根据父路径分类存放图片
             File imageFile = new File(imagePath);
             File imageParentFile = imageFile.getParentFile();
+            //异常路径没有父目录时无法归类，仍保留在“所有图片”里，避免 NPE
+            if (imageParentFile == null) {
+                continue;
+            }
             ImageFolder imageFolder = new ImageFolder();
             imageFolder.name = imageParentFile.getName();
             imageFolder.path = imageParentFile.getAbsolutePath();
